@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="lo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Attendance</title>
+    <link rel="stylesheet" href="attendence.css" />
+    <script src="attendence.js" defer></script>
+  </head>
+  <body>
+    <div class="card">
+      <h2>ສະແກນເຂົ້າຮຽນ (Check-in)</h2>
+
+      <div id="welcomeBox" class="welcome-box">
+        ຍິນດີຕ້ອນຮັບກັບຄືນ:<br />
+        <strong id="displayStudent" style="color: #0d6efd; font-size: 18px;"></strong>
+      </div>
+
+      <div id="formSection">
+        <label>ລະຫັດນັກສຶກສາ (Student ID):</label>
+        <input type="text" id="studentId" placeholder="ຕົວຢ່າງ: ST001" />
+
+        <label>ຊື່ ແລະ ນາມສະກຸນ (ພາສາລາວ):</label>
+        <input type="text" id="fullNameLao" placeholder="ປ້ອນຊື່ ແລະ ນາມສະກຸນພາສາລາວ" />
+
+        <label>ຊື່ ແລະ ນາມສະກຸນ (English):</label>
+        <input type="text" id="fullNameEng" placeholder="Enter Full Name in English" />
+
+        <div class="row-2">
+          <div>
+            <label>ເພດ (Gender):</label>
+            <select id="gender">
+              <option value="">-- ເລືອກເພດ --</option>
+              <option value="ຊາຍ (Male)">ຊາຍ (Male)</option>
+              <option value="ຍິງ (Female)">ຍິງ (Female)</option>
+            </select>
+          </div>
+          <div>
+            <label>ວັນເດືອນປີເກີດ (DOB):</label>
+            <input type="date" id="dob" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>ປີຮຽນ (Year Study):</label>
+            <select id="yearStudy">
+              <option value="">-- ເລືອກປີ --</option>
+              <option value="ປີ 1">ປີ 1 (Year 1)</option>
+              <option value="ປີ 2">ປີ 2 (Year 2)</option>
+              <option value="ປີ 3">ປີ 3 (Year 3)</option>
+              <option value="ປີ 4">ປີ 4 (Year 4)</option>
+            </select>
+          </div>
+          <div>
+            <label>ຫ້ອງຮຽນ (Room):</label>
+            <input type="text" id="roomNumber" placeholder="ຕົວຢ່າງ: A101" />
+          </div>
+        </div>
+
+        <label>ທີ່ຢູ່ປັດຈຸບັນ (Address):</label>
+        <input type="text" id="address" placeholder="ບ້ານ, ເມືອງ, ແຂວງ" />
+
+        <button id="submitBtn" onclick="handleManualSubmit()">
+          ລົງທະບຽນ ແລະ ບັນທຶກການເຂົ້າຮຽນ
+        </button>
+      </div>
+
+      <button id="retryBtn" onclick="autoCheckIn()" style="display: none; margin-top: 10px;">
+        ລອງບັນທຶກການເຂົ້າຮຽນອີກຄັ້ງ
+      </button>
+
+      <div id="status"></div>
+
+      <!-- Debug Console -->
+      <div class="debug-panel">
+        <div class="debug-header">
+          <span>DEBUG LOG</span>
+          <div>
+            <button class="btn-small" style="background:#0d6efd;" onclick="testApiConnection()">Test API</button>
+            <button class="btn-small" onclick="resetStorage()">Reset Test</button>
+          </div>
+        </div>
+        <div id="debugLogs"></div>
+      </div>
+    </div>
+  </body>
+</html>
