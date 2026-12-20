@@ -3,24 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Teacher QR & Time Setup</title>
+  <title>QR ສະແກນເຂົ້າຮຽນ</title>
   <script src="https://cloudflare.com"></script>
 </head>
-<body style="font-family:sans-serif;max-width:420px;margin:20px auto;text-align:center;padding:15px;">
-  <h3>ຕັ້ງຄ່າເວລາເຂົ້າຮຽນ (Class Time)</h3>
-  <input type="time" id="startTime" value="08:00" />
-  <input type="number" id="graceMins" value="15" style="width:70px;" /> ນາທີ
-  <input type="password" id="pin" placeholder="PIN" style="width:70px;" />
-  <button onclick="saveTime()">Save</button>
-  <p id="msg" style="font-weight:bold;"></p>
-  <div id="qrcode" style="margin:20px auto;display:inline-block;"></div>
+<body style="font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f0f2f5;">
+  <div style="background:white;padding:30px;border-radius:16px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+    <h2 style="margin-top:0;">ສະແກນ QR ເພື່ອເຂົ້າຮຽນ</h2>
+    <div id="qrcode" style="margin:20px auto;display:inline-block;"></div>
+    <p style="color:#666;margin-bottom:0;">https://github.io</p>
+  </div>
   <script>
-    const API = "https://script.google.com/macros/s/AKfycbzsngoGEk7txVZGbtRfk__dYpOZ-f7jeqII31_zrraJxDPrt-GlVn7Zfv-SWZEBcYMyCw/exec";
-    new QRCode(document.getElementById("qrcode"), { text: "https://github.io", width: 250, height: 250 });
-    function saveTime() {
-      fetch(API, { method: "POST", body: JSON.stringify({ action: "updateSettings", startTime: startTime.value, graceMinutes: graceMins.value, pin: pin.value }) })
-        .then(r => r.json()).then(d => msg.innerText = d.message);
-    }
+    new QRCode(document.getElementById("qrcode"), {
+      text: "https://github.io",
+      width: 280,
+      height: 280
+    });
   </script>
 </body>
 </html>
