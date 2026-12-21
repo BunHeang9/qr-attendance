@@ -1,19 +1,51 @@
 const API_URL =
   "https://script.google.com/macros/s/AKfycbzrvtDStNLJJpHLObmu9U_lSUhwbMe2VfGQQHWXTilPcaFYrV1nG683KZAj2zqgUTbdlQ/exec";
-
+function safeGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+function safeSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {
+    console.error("Failed to set localStorage item:", e);
+  }
+}
+function safeRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch (e) {
+    console.error("Failed to remove localStorage item:", e);
+  }
+}
 function getDeviceId() {
-  let deviceId = localStorage.getItem("student_device_token");
+  let deviceId = safeGet("student_device_token");
   if (!deviceId) {
-    deviceId = "DEV-" + Math.random().toString(36).substring(2, 15) + "_" + Date.now();
-    localStorage.setItem("student_device_token", deviceId);
+    const rand = window.crypto.randomUUID
+      ? crypto.randomUUID()
+      : Math.random().toString(36).substring(2, 15) +
+        Math.random().toString(36).substring(2, 15);
+    deviceId = rand;
+    safeSet("student_device_token", deviceId);
   }
   return deviceId;
 }
 
+function loadProfile() {
+  try {
+    const raw = safeGet("student_profile");
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    safeRemove("student_profile");
+    return null;
+  }
+}
 window.onload = function () {
-  const savedProfile = localStorage.getItem("student_profile");
-  if (savedProfile) {
-    const student = JSON.parse(savedProfile);
+  const student = loadProfile();
+  if (student) {
     showWelcomeScreen(student);
     sendAttendance(student, true);
   }
@@ -25,10 +57,18 @@ function showWelcomeScreen(student) {
   document.getElementById("displayStudent").innerText =
     `${student.fullNameLao} (${student.studentId}) - ຫ້ອງ ${student.roomNumber}`;
 }
-
+function clearProfile() {
+  safeRemove("student_profile");
+  document.getElementById("welcomeBox").style.display = "none";
+  document.getElementById("formSection").style.display = "block";
+  document.getElementById("retryBtn").className = "none";
+  const statusDiv = document.getElementById("status");
+  statusDiv.className = "";
+  statusDiv.innerText = "";
+}
 function handleManualSubmit() {
   const student = {
-    studentId: document.getElementById("studentId").value.trim(),
+    studentId: document.getElementById("studentId").value.trim().toUpperCase(),
     fullNameLao: document.getElementById("fullNameLao").value.trim(),
     fullNameEng: document.getElementById("fullNameEng").value.trim(),
     gender: document.getElementById("gender").value,
@@ -55,8 +95,8 @@ function handleManualSubmit() {
 }
 
 function autoCheckIn() {
-  const savedProfile = localStorage.getItem("student_profile");
-  if (savedProfile) sendAttendance(JSON.parse(savedProfile), true);
+  const student = loadProfile();
+  if (student) sendAttendance(student, true);
 }
 
 function sendAttendance(student, isReturning) {
@@ -73,44 +113,57 @@ function sendAttendance(student, isReturning) {
   statusDiv.className = "info";
   statusDiv.innerText = "ກຳລັງສົ່ງຂໍ້ມູນການເຂົ້າຮຽນ ກະລຸນາລໍຖ້າ...";
 
-  const payload = {
-    ...student,
-    deviceId: getDeviceId(),
-  };
+  const payload = { ...student, deviceId: getDeviceId() };
 
-    fetch(API_URL, {
-      method: "POST",
-      body: JSON.stringify(payload),
+  // give up after 15 seconds
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+
+  fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify(payload),
+    signal: controller.signal,
+  })
+    .then(async (r) => {
+      const text = await r.text();
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error("Server returned non-JSON: " + text.substring(0, 60));
+      }
     })
-      .then(async (r) => {
-        const text = await r.text();
-        if (!r.ok) {
-          throw new Error(`HTTP ${r.status}`);
-        }
-        try {
-          return JSON.parse(text);
-        } catch (e) {
-          throw new Error("Server returned non-JSON: " + text.substring(0, 60));
-        }
-      })
-      .then((result) => {
-        statusDiv.className = result.status === "success" ? "success" : "error";
-        statusDiv.innerText = result.message;
+    .then((result) => {
+      clearTimeout(timer);
 
-        if (result.status === "success" && !isReturning) {
-          localStorage.setItem("student_profile", JSON.stringify(student));
-          showWelcomeScreen(student);
-        }
-        resetBtn();
-      })
-      .catch((err) => {
-        console.error("Fetch error:", err);
-        statusDiv.className = "error";
-        statusDiv.innerText = "ມີບັນຫາການເຊື່ອມຕໍ່ (" + err.message + ")";
-        if (isReturning && retryBtn) retryBtn.style.display = "block";
-        resetBtn();
-      });
+      const isSuccess = result.status === "success";
+      const isDuplicate = result.status === "duplicate";
 
+      statusDiv.className = isSuccess
+        ? "success"
+        : isDuplicate
+          ? "info"
+          : "error";
+      statusDiv.innerText = result.message;
+
+      // save the profile on success OR duplicate (duplicate means it already worked)
+      if ((isSuccess || isDuplicate) && !isReturning) {
+        safeSet("student_profile", JSON.stringify(student));
+        showWelcomeScreen(student);
+      }
+      resetBtn();
+    })
+    .catch((err) => {
+      clearTimeout(timer);
+      console.error("Fetch error:", err);
+      statusDiv.className = "error";
+      statusDiv.innerText =
+        err.name === "AbortError"
+          ? "ໝົດເວລາລໍຖ້າ ກະລຸນາລອງໃໝ່ອີກຄັ້ງ"
+          : "ມີບັນຫາການເຊື່ອມຕໍ່ (" + err.message + ")";
+      if (isReturning && retryBtn) retryBtn.style.display = "block";
+      resetBtn();
+    });
 }
 
 function resetBtn() {

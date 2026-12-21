@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>QR ສະແກນເຂົ້າຮຽນ</title>
-  <script src="https://cloudflare.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body style="font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f0f2f5;">
   <div style="background:white;padding:30px;border-radius:16px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.1);">
     <h2 style="margin-top:0;">ສະແກນ QR ເພື່ອເຂົ້າຮຽນ</h2>
     <div id="qrcode" style="margin:20px auto;display:inline-block;"></div>
-    <p style="color:#666;margin-bottom:0;">https://github.io</p>
+    <p style="color:#666;margin-bottom:0;">https://bunheang9.github.io/qr-attendance/</p>
   </div>
   <script>
     new QRCode(document.getElementById("qrcode"), {
-      text: "https://github.io",
+      text: "https://bunheang9.github.io/qr-attendance/",
       width: 280,
       height: 280
     });
