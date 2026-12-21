@@ -1,5 +1,5 @@
 const API_URL =
-  "https://script.google.com/macros/s/AKfycbzsngoGEk7txVZGbtRfk__dYpOZ-f7jeqII31_zrraJxDPrt-GlVn7Zfv-SWZEBcYMyCw/exec";
+  "https://script.google.com/macros/s/AKfycbzrvtDStNLJJpHLObmu9U_lSUhwbMe2VfGQQHWXTilPcaFYrV1nG683KZAj2zqgUTbdlQ/exec";
 
 function getDeviceId() {
   let deviceId = localStorage.getItem("student_device_token");
