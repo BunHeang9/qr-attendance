@@ -24,10 +24,11 @@ function safeRemove(key) {
 function getDeviceId() {
   let deviceId = safeGet("student_device_token");
   if (!deviceId) {
-    const rand = window.crypto.randomUUID
-      ? crypto.randomUUID()
-      : Math.random().toString(36).substring(2, 15) +
-        Math.random().toString(36).substring(2, 15);
+    const rand =
+      window.crypto && window.crypto.randomUUID
+        ? window.crypto.randomUUID()
+        : Math.random().toString(36).substring(2, 15) +
+          Math.random().toString(36).substring(2, 15);
     deviceId = rand;
     safeSet("student_device_token", deviceId);
   }
@@ -103,7 +104,11 @@ function sendAttendance(student, isReturning) {
   const btn = document.getElementById("submitBtn");
   const retryBtn = document.getElementById("retryBtn");
   const statusDiv = document.getElementById("status");
-
+  const payload = {
+    ...student,
+    deviceId: getDeviceId(),
+    returning: isReturning,
+  };
   if (btn) {
     btn.disabled = true;
     btn.innerText = "ກຳລັງບັນທຶກຂໍ້ມູນ...";
@@ -112,8 +117,6 @@ function sendAttendance(student, isReturning) {
 
   statusDiv.className = "info";
   statusDiv.innerText = "ກຳລັງສົ່ງຂໍ້ມູນການເຂົ້າຮຽນ ກະລຸນາລໍຖ້າ...";
-
-  const payload = { ...student, deviceId: getDeviceId() };
 
   // give up after 15 seconds
   const controller = new AbortController();
@@ -136,6 +139,14 @@ function sendAttendance(student, isReturning) {
     .then((result) => {
       clearTimeout(timer);
 
+      if (result.status === "unregistered") {
+        clearProfile();
+        statusDiv.className = "error";
+        statusDiv.innerText = result.message;
+        resetBtn();
+        return;
+      }
+
       const isSuccess = result.status === "success";
       const isDuplicate = result.status === "duplicate";
 
@@ -146,7 +157,7 @@ function sendAttendance(student, isReturning) {
           : "error";
       statusDiv.innerText = result.message;
 
-      // save the profile on success OR duplicate (duplicate means it already worked)
+      // save the profile on success OR duplicate
       if ((isSuccess || isDuplicate) && !isReturning) {
         safeSet("student_profile", JSON.stringify(student));
         showWelcomeScreen(student);
