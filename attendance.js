@@ -78,28 +78,39 @@ function sendAttendance(student, isReturning) {
     deviceId: getDeviceId(),
   };
 
-  fetch(API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload),
-  })
-    .then((r) => r.json())
-    .then((result) => {
-      statusDiv.className = result.status === "success" ? "success" : "error";
-      statusDiv.innerText = result.message;
-
-      if (result.status === "success" && !isReturning) {
-        localStorage.setItem("student_profile", JSON.stringify(student));
-        showWelcomeScreen(student);
-      }
-      resetBtn();
+    fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify(payload),
     })
-    .catch((err) => {
-      statusDiv.className = "error";
-      statusDiv.innerText = "ມີບັນຫາການເຊື່ອມຕໍ່: " + err.message;
-      if (isReturning && retryBtn) retryBtn.style.display = "block";
-      resetBtn();
-    });
+      .then(async (r) => {
+        const text = await r.text();
+        if (!r.ok) {
+          throw new Error(`HTTP ${r.status}`);
+        }
+        try {
+          return JSON.parse(text);
+        } catch (e) {
+          throw new Error("Server returned non-JSON: " + text.substring(0, 60));
+        }
+      })
+      .then((result) => {
+        statusDiv.className = result.status === "success" ? "success" : "error";
+        statusDiv.innerText = result.message;
+
+        if (result.status === "success" && !isReturning) {
+          localStorage.setItem("student_profile", JSON.stringify(student));
+          showWelcomeScreen(student);
+        }
+        resetBtn();
+      })
+      .catch((err) => {
+        console.error("Fetch error:", err);
+        statusDiv.className = "error";
+        statusDiv.innerText = "ມີບັນຫາການເຊື່ອມຕໍ່ (" + err.message + ")";
+        if (isReturning && retryBtn) retryBtn.style.display = "block";
+        resetBtn();
+      });
+
 }
 
 function resetBtn() {
