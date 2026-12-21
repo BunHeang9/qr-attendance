@@ -6,8 +6,6 @@
     <title>Attendance</title>
         <link rel="stylesheet" href="attendance.css" />
     <script src="attendance.js" defer></script>
-
-
   </head>
   <body>
     <div class="card">
@@ -36,10 +34,7 @@
               <option value="ຊາຍ (Male)">ຊາຍ (Male)</option>
               <option value="ຍິງ (Female)">ຍິງ (Female)</option>
             </select>
-          </div>
-          <div>
-            <label>ວັນເດືອນປີເກີດ (DOB):</label>
-            <input type="date" id="dob" />
+
           </div>
         </div>
 
@@ -59,10 +54,6 @@
             <input type="text" id="roomNumber" placeholder="ຕົວຢ່າງ: A101" />
           </div>
         </div>
-
-        <label>ທີ່ຢູ່ປັດຈຸບັນ (Address):</label>
-        <input type="text" id="address" placeholder="ບ້ານ, ເມືອງ, ແຂວງ" />
-
         <button id="submitBtn" onclick="handleManualSubmit()">
           ລົງທະບຽນ ແລະ ບັນທຶກການເຂົ້າຮຽນ
         </button>
@@ -73,18 +64,6 @@
       </button>
 
       <div id="status"></div>
-
-      <!-- Debug Console -->
-      <div class="debug-panel">
-        <div class="debug-header">
-          <span>DEBUG LOG</span>
-          <div>
-            <button class="btn-small" style="background:#0d6efd;" onclick="testApiConnection()">Test API</button>
-            <button class="btn-small" onclick="resetStorage()">Reset Test</button>
-          </div>
-        </div>
-        <div id="debugLogs"></div>
-      </div>
     </div>
   </body>
 </html>
