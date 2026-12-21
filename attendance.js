@@ -1,5 +1,5 @@
 const API_URL =
-  "https://script.google.com/macros/s/AKfycbzrvtDStNLJJpHLObmu9U_lSUhwbMe2VfGQQHWXTilPcaFYrV1nG683KZAj2zqgUTbdlQ/exec";
+  "https://script.google.com/macros/s/AKfycbyoaHts-hzcpkAwhpD2RlYbBivhCpfBhg0yqSxyC8hK7W0ZivbLjLYuz4zCppNnM6nJdA/exec";
 function safeGet(key) {
   try {
     return localStorage.getItem(key);
