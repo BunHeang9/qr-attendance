@@ -11,29 +11,40 @@ function safeSet(key, value) {
   try {
     localStorage.setItem(key, value);
   } catch (e) {
-    console.error("Failed to set localStorage item:", e);
+    console.error(e);
   }
 }
 function safeRemove(key) {
   try {
     localStorage.removeItem(key);
   } catch (e) {
-    console.error("Failed to remove localStorage item:", e);
+    console.error(e);
   }
 }
+
 function getDeviceId() {
   let deviceId = safeGet("student_device_token");
   if (!deviceId) {
-    const rand =
+    deviceId =
       window.crypto && window.crypto.randomUUID
         ? window.crypto.randomUUID()
         : Math.random().toString(36).substring(2, 15) +
           Math.random().toString(36).substring(2, 15);
-    deviceId = rand;
     safeSet("student_device_token", deviceId);
   }
   return deviceId;
 }
+
+function loadProfile() {
+  try {
+    const raw = safeGet("student_profile");
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    safeRemove("student_profile");
+    return null;
+  }
+}
+
 let optionsLoaded = false;
 
 function fillSelect(id, items) {
@@ -65,15 +76,7 @@ function loadOptions() {
       statusDiv.innerText = "ໂຫຼດລາຍການປີ/ຫ້ອງບໍ່ໄດ້ ກະລຸນາ refresh ໜ້າ";
     });
 }
-function loadProfile() {
-  try {
-    const raw = safeGet("student_profile");
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) {
-    safeRemove("student_profile");
-    return null;
-  }
-}
+
 window.onload = function () {
   const student = loadProfile();
   if (student) {
@@ -84,22 +87,53 @@ window.onload = function () {
   }
 };
 
+// shown while a returning student is being checked in
 function showWelcomeScreen(student) {
   document.getElementById("formSection").style.display = "none";
   document.getElementById("welcomeBox").style.display = "block";
-  document.getElementById("displayStudent").innerText =
-    `${student.fullNameLao} (${student.studentId}) - ຫ້ອງ ${student.roomNumber}`;
+  document.getElementById("resultTitle").innerText = "ກຳລັງບັນທຶກ...";
+  document.getElementById("resultName").innerText = student.fullNameLao || "";
+  document.getElementById("resultClass").innerText =
+    (student.yearStudy || "") + " · ຫ້ອງ " + (student.roomNumber || "");
+  const st = document.getElementById("resultStatus");
+  st.innerText = "";
+  st.className = "result-status";
 }
+
+function statusClass(text) {
+  const t = String(text || "");
+  if (t.indexOf("Late") !== -1) return "late";
+  if (t.indexOf("Early") !== -1) return "early";
+  if (t.indexOf("On Time") !== -1) return "ontime";
+  return "";
+}
+
+function showResult(title, data, student) {
+  document.getElementById("formSection").style.display = "none";
+  document.getElementById("welcomeBox").style.display = "block";
+  document.getElementById("resultTitle").innerText = title;
+  document.getElementById("resultName").innerText =
+    data.name || student.fullNameLao || "";
+  document.getElementById("resultClass").innerText =
+    (data.year || student.yearStudy || "") +
+    " · ຫ້ອງ " +
+    (data.room || student.roomNumber || "");
+  const st = document.getElementById("resultStatus");
+  st.innerText = data.result || "";
+  st.className = "result-status " + statusClass(data.result);
+}
+
 function clearProfile() {
   safeRemove("student_profile");
   document.getElementById("welcomeBox").style.display = "none";
   document.getElementById("formSection").style.display = "block";
-  document.getElementById("retryBtn").className = "none";
+  document.getElementById("retryBtn").style.display = "none";
   const statusDiv = document.getElementById("status");
   statusDiv.className = "";
   statusDiv.innerText = "";
   if (!optionsLoaded) loadOptions();
 }
+
 function handleManualSubmit() {
   const student = {
     studentId: document.getElementById("studentId").value.trim().toUpperCase(),
@@ -142,6 +176,7 @@ function sendAttendance(student, isReturning) {
     deviceId: getDeviceId(),
     returning: isReturning,
   };
+
   if (btn) {
     btn.disabled = true;
     btn.innerText = "ກຳລັງບັນທຶກຂໍ້ມູນ...";
@@ -151,7 +186,6 @@ function sendAttendance(student, isReturning) {
   statusDiv.className = "info";
   statusDiv.innerText = "ກຳລັງສົ່ງຂໍ້ມູນການເຂົ້າຮຽນ ກະລຸນາລໍຖ້າ...";
 
-  // give up after 15 seconds
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
 
@@ -180,20 +214,27 @@ function sendAttendance(student, isReturning) {
         return;
       }
 
-      const isSuccess = result.status === "success";
-      const isDuplicate = result.status === "duplicate";
+      if (result.status === "success" || result.status === "duplicate") {
+        if (!isReturning) safeSet("student_profile", JSON.stringify(student));
+        showResult(
+          result.status === "success"
+            ? "ທ່ານໄດ້ເຂົ້າຮຽນສຳເລັດ"
+            : "ທ່ານໄດ້ບັນທຶກການເຂົ້າຮຽນມື້ນີ້ແລ້ວ",
+          result,
+          student,
+        );
+        statusDiv.className = "";
+        statusDiv.innerText = "";
+        resetBtn();
+        return;
+      }
 
-      statusDiv.className = isSuccess
-        ? "success"
-        : isDuplicate
-          ? "info"
-          : "error";
+      // any other reply is an error
+      statusDiv.className = "error";
       statusDiv.innerText = result.message;
-
-      // save the profile on success OR duplicate
-      if ((isSuccess || isDuplicate) && !isReturning) {
-        safeSet("student_profile", JSON.stringify(student));
-        showWelcomeScreen(student);
+      if (isReturning) {
+        document.getElementById("resultTitle").innerText =
+          "ຍັງບໍ່ໄດ້ບັນທຶກການເຂົ້າຮຽນ";
       }
       resetBtn();
     })
@@ -205,7 +246,11 @@ function sendAttendance(student, isReturning) {
         err.name === "AbortError"
           ? "ໝົດເວລາລໍຖ້າ ກະລຸນາລອງໃໝ່ອີກຄັ້ງ"
           : "ມີບັນຫາການເຊື່ອມຕໍ່ (" + err.message + ")";
-      if (isReturning && retryBtn) retryBtn.style.display = "block";
+      if (isReturning) {
+        document.getElementById("resultTitle").innerText =
+          "ຍັງບໍ່ໄດ້ບັນທຶກການເຂົ້າຮຽນ";
+        if (retryBtn) retryBtn.style.display = "block";
+      }
       resetBtn();
     });
 }
