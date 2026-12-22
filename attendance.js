@@ -34,7 +34,37 @@ function getDeviceId() {
   }
   return deviceId;
 }
+let optionsLoaded = false;
 
+function fillSelect(id, items) {
+  const sel = document.getElementById(id);
+  const placeholder = sel.options[0];
+  sel.innerHTML = "";
+  sel.appendChild(placeholder);
+  items.forEach(function (v) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = v;
+    sel.appendChild(o);
+  });
+}
+
+function loadOptions() {
+  fetch(API_URL + "?action=options")
+    .then((r) => r.json())
+    .then((data) => {
+      if (data.status !== "success") throw new Error("options");
+      fillSelect("yearStudy", data.years);
+      fillSelect("roomNumber", data.rooms);
+      optionsLoaded = true;
+    })
+    .catch((err) => {
+      console.error("Options error:", err);
+      const statusDiv = document.getElementById("status");
+      statusDiv.className = "error";
+      statusDiv.innerText = "ໂຫຼດລາຍການປີ/ຫ້ອງບໍ່ໄດ້ ກະລຸນາ refresh ໜ້າ";
+    });
+}
 function loadProfile() {
   try {
     const raw = safeGet("student_profile");
@@ -49,6 +79,8 @@ window.onload = function () {
   if (student) {
     showWelcomeScreen(student);
     sendAttendance(student, true);
+  } else {
+    loadOptions();
   }
 };
 
@@ -66,6 +98,7 @@ function clearProfile() {
   const statusDiv = document.getElementById("status");
   statusDiv.className = "";
   statusDiv.innerText = "";
+  if (!optionsLoaded) loadOptions();
 }
 function handleManualSubmit() {
   const student = {
