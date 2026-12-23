@@ -125,8 +125,16 @@ function loadOptions() {
 }
 
 window.onload = function () {
+  const info = document.createElement("small");
+
   const student = loadProfile();
   if (student) showReturning(student);
+  info.innerText =
+    "Device :" +
+    getDeviceId().slice(-4) +
+    " | Profile : " +
+    (student ? "yes" : "no");
+  document.getElementById("info").appendChild(info);
   loadOptions();
 };
 
