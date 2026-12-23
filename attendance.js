@@ -45,10 +45,16 @@ function loadProfile() {
   }
 }
 
-let optionsLoaded = false;
+let sessionsOpen = [];
 
-function fillSelect(id, items) {
-  const sel = document.getElementById(id);
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.innerText = text;
+}
+
+function fillYears(items) {
+  const sel = document.getElementById("yearStudy");
+  const keep = sel.value;
   const placeholder = sel.options[0];
   sel.innerHTML = "";
   sel.appendChild(placeholder);
@@ -58,6 +64,48 @@ function fillSelect(id, items) {
     o.textContent = v;
     sel.appendChild(o);
   });
+  sel.value = keep;
+}
+
+function fillSessions(id, open, suggested) {
+  const sel = document.getElementById(id);
+  const keep = sel.value;
+  sel.innerHTML = "";
+  open.forEach(function (v) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = v;
+    sel.appendChild(o);
+  });
+  if (open.indexOf(keep) !== -1) sel.value = keep;
+  else if (suggested) sel.value = suggested;
+}
+
+function applySessions(data) {
+  sessionsOpen = data.open || [];
+  fillSessions("sessionStudy", sessionsOpen, data.suggested);
+  fillSessions("sessionReturn", sessionsOpen, data.suggested);
+
+  const hasOpen = sessionsOpen.length > 0;
+  let note = "";
+  if (!hasOpen) {
+    note = data.next
+      ? "ຍັງບໍ່ມີຮອບຮຽນທີ່ເປີດ. ຮອບຕໍ່ໄປເລີ່ມ " +
+        data.next.start +
+        " (ເປີດລົງຊື່ " +
+        data.next.opensAt +
+        ")"
+      : "ບໍ່ມີຮອບຮຽນທີ່ເປີດໃນຕອນນີ້";
+  }
+  setText("sessionNote", note);
+  setText("returnNote", note);
+
+  document.getElementById("sessionStudy").disabled = !hasOpen;
+  document.getElementById("sessionReturn").disabled = !hasOpen;
+  const submitBtn = document.getElementById("submitBtn");
+  const checkinBtn = document.getElementById("checkinBtn");
+  if (submitBtn) submitBtn.disabled = !hasOpen;
+  if (checkinBtn) checkinBtn.disabled = !hasOpen;
 }
 
 function loadOptions() {
@@ -65,36 +113,30 @@ function loadOptions() {
     .then((r) => r.json())
     .then((data) => {
       if (data.status !== "success") throw new Error("options");
-      fillSelect("yearStudy", data.years);
-      fillSelect("roomNumber", data.rooms);
-      optionsLoaded = true;
+      fillYears(data.years || []);
+      applySessions(data);
     })
     .catch((err) => {
       console.error("Options error:", err);
       const statusDiv = document.getElementById("status");
       statusDiv.className = "error";
-      statusDiv.innerText = "ໂຫຼດລາຍການປີ/ຫ້ອງບໍ່ໄດ້ ກະລຸນາ refresh ໜ້າ";
+      statusDiv.innerText = "ໂຫຼດຂໍ້ມູນບໍ່ໄດ້ ກະລຸນາ refresh ໜ້າ";
     });
 }
 
 window.onload = function () {
   const student = loadProfile();
-  if (student) {
-    showWelcomeScreen(student);
-    sendAttendance(student, true);
-  } else {
-    loadOptions();
-  }
+  if (student) showReturning(student);
+  loadOptions();
 };
 
-// shown while a returning student is being checked in
-function showWelcomeScreen(student) {
+function showReturning(student) {
   document.getElementById("formSection").style.display = "none";
   document.getElementById("welcomeBox").style.display = "block";
-  document.getElementById("resultTitle").innerText = "ກຳລັງບັນທຶກ...";
-  document.getElementById("resultName").innerText = student.fullNameLao || "";
-  document.getElementById("resultClass").innerText =
-    (student.yearStudy || "") + " · ຫ້ອງ " + (student.roomNumber || "");
+  document.getElementById("returnPicker").style.display = "block";
+  setText("resultTitle", "ສະບາຍດີ");
+  setText("resultName", student.fullNameLao || "");
+  setText("resultClass", student.yearStudy || "");
   const st = document.getElementById("resultStatus");
   st.innerText = "";
   st.className = "result-status";
@@ -111,13 +153,12 @@ function statusClass(text) {
 function showResult(title, data, student) {
   document.getElementById("formSection").style.display = "none";
   document.getElementById("welcomeBox").style.display = "block";
-  document.getElementById("resultTitle").innerText = title;
-  document.getElementById("resultName").innerText =
-    data.name || student.fullNameLao || "";
-  document.getElementById("resultClass").innerText =
-    (data.year || student.yearStudy || "") +
-    " · ຫ້ອງ " +
-    (data.room || student.roomNumber || "");
+  document.getElementById("returnPicker").style.display = "none";
+  setText("resultTitle", title);
+  setText("resultName", data.name || student.fullNameLao || "");
+  const year = data.year || student.yearStudy || "";
+  const session = data.session ? " · ຮອບ " + data.session : "";
+  setText("resultClass", year + session);
   const st = document.getElementById("resultStatus");
   st.innerText = data.result || "";
   st.className = "result-status " + statusClass(data.result);
@@ -126,12 +167,27 @@ function showResult(title, data, student) {
 function clearProfile() {
   safeRemove("student_profile");
   document.getElementById("welcomeBox").style.display = "none";
+  document.getElementById("returnPicker").style.display = "none";
   document.getElementById("formSection").style.display = "block";
-  document.getElementById("retryBtn").style.display = "none";
   const statusDiv = document.getElementById("status");
   statusDiv.className = "";
   statusDiv.innerText = "";
-  if (!optionsLoaded) loadOptions();
+}
+
+function setBusy(isBusy) {
+  const noSession = sessionsOpen.length === 0;
+  const submitBtn = document.getElementById("submitBtn");
+  const checkinBtn = document.getElementById("checkinBtn");
+  if (submitBtn) {
+    submitBtn.disabled = isBusy || noSession;
+    submitBtn.innerText = isBusy
+      ? "ກຳລັງບັນທຶກຂໍ້ມູນ..."
+      : "ລົງທະບຽນ ແລະ ບັນທຶກການເຂົ້າຮຽນ";
+  }
+  if (checkinBtn) {
+    checkinBtn.disabled = isBusy || noSession;
+    checkinBtn.innerText = isBusy ? "ກຳລັງບັນທຶກ..." : "ເຂົ້າຮຽນ";
+  }
 }
 
 function handleManualSubmit() {
@@ -141,9 +197,8 @@ function handleManualSubmit() {
     fullNameEng: document.getElementById("fullNameEng").value.trim(),
     gender: document.getElementById("gender").value,
     yearStudy: document.getElementById("yearStudy").value,
-    roomNumber: document.getElementById("roomNumber").value.trim(),
   };
-
+  const session = document.getElementById("sessionStudy").value;
   const statusDiv = document.getElementById("status");
 
   if (
@@ -152,37 +207,42 @@ function handleManualSubmit() {
     !student.fullNameEng ||
     !student.gender ||
     !student.yearStudy ||
-    !student.roomNumber
+    !session
   ) {
     statusDiv.className = "error";
     statusDiv.innerText = "ກະລຸນາປ້ອນຂໍ້ມູນໃຫ້ຄົບຖ້ວນທຸກຊ່ອງ!";
     return;
   }
 
-  sendAttendance(student, false);
+  sendAttendance(student, false, session);
 }
 
-function autoCheckIn() {
+function handleReturningCheckIn() {
   const student = loadProfile();
-  if (student) sendAttendance(student, true);
+  const statusDiv = document.getElementById("status");
+  if (!student) {
+    clearProfile();
+    return;
+  }
+  const session = document.getElementById("sessionReturn").value;
+  if (!session) {
+    statusDiv.className = "error";
+    statusDiv.innerText = "ກະລຸນາເລືອກເວລາຮຽນ";
+    return;
+  }
+  sendAttendance(student, true, session);
 }
 
-function sendAttendance(student, isReturning) {
-  const btn = document.getElementById("submitBtn");
-  const retryBtn = document.getElementById("retryBtn");
+function sendAttendance(student, isReturning, session) {
   const statusDiv = document.getElementById("status");
   const payload = {
     ...student,
+    session: session,
     deviceId: getDeviceId(),
     returning: isReturning,
   };
 
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = "ກຳລັງບັນທຶກຂໍ້ມູນ...";
-  }
-  if (retryBtn) retryBtn.style.display = "none";
-
+  setBusy(true);
   statusDiv.className = "info";
   statusDiv.innerText = "ກຳລັງສົ່ງຂໍ້ມູນການເຂົ້າຮຽນ ກະລຸນາລໍຖ້າ...";
 
@@ -210,7 +270,7 @@ function sendAttendance(student, isReturning) {
         clearProfile();
         statusDiv.className = "error";
         statusDiv.innerText = result.message;
-        resetBtn();
+        setBusy(false);
         return;
       }
 
@@ -219,24 +279,20 @@ function sendAttendance(student, isReturning) {
         showResult(
           result.status === "success"
             ? "ທ່ານໄດ້ເຂົ້າຮຽນສຳເລັດ"
-            : "ທ່ານໄດ້ບັນທຶກການເຂົ້າຮຽນມື້ນີ້ແລ້ວ",
+            : "ທ່ານໄດ້ບັນທຶກການເຂົ້າຮຽນຮອບນີ້ແລ້ວ",
           result,
           student,
         );
         statusDiv.className = "";
         statusDiv.innerText = "";
-        resetBtn();
+        setBusy(false);
         return;
       }
 
-      // any other reply is an error
       statusDiv.className = "error";
       statusDiv.innerText = result.message;
-      if (isReturning) {
-        document.getElementById("resultTitle").innerText =
-          "ຍັງບໍ່ໄດ້ບັນທຶກການເຂົ້າຮຽນ";
-      }
-      resetBtn();
+      if (result.status === "session_closed") loadOptions();
+      setBusy(false);
     })
     .catch((err) => {
       clearTimeout(timer);
@@ -246,12 +302,7 @@ function sendAttendance(student, isReturning) {
         err.name === "AbortError"
           ? "ໝົດເວລາລໍຖ້າ ກະລຸນາລອງໃໝ່ອີກຄັ້ງ"
           : "ມີບັນຫາການເຊື່ອມຕໍ່ (" + err.message + ")";
-      if (isReturning) {
-        document.getElementById("resultTitle").innerText =
-          "ຍັງບໍ່ໄດ້ບັນທຶກການເຂົ້າຮຽນ";
-        if (retryBtn) retryBtn.style.display = "block";
-      }
-      resetBtn();
+      setBusy(false);
     });
 }
 

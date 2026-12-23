@@ -4,21 +4,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Attendance</title>
-        <link rel="stylesheet" href="attendance.css" />
-    <script src="attendance.js?v=3" defer></script>
-
+    <link rel="stylesheet" href="attendance.css" />
+    <script src="attendance.js?v=11" defer></script>
   </head>
   <body>
     <div class="card">
       <h2>ສະແກນເຂົ້າຮຽນ (Check-in)</h2>
 
-      <div id="welcomeBox" class="welcome-box">
-    <div id="resultTitle" class="result-title"></div>
-    <div id="resultName" class="result-name"></div>
-    <div id="resultClass" class="result-class"></div>
-    <div id="resultStatus" class="result-status"></div>
-    <a href="#" class="not-you" onclick="clearProfile(); return false;">ບໍ່ແມ່ນທ່ານ?</a>
-  </div>
+      <div id="welcomeBox" class="welcome-box" style="display: none;">
+        <div id="resultTitle" class="result-title"></div>
+        <div id="resultName" class="result-name"></div>
+        <div id="resultClass" class="result-class"></div>
+
+        <div id="returnPicker" class="return-picker" style="display: none;">
+          <label for="sessionReturn">ເວລາຮຽນ (Class time):</label>
+          <select id="sessionReturn"></select>
+          <div id="returnNote" class="session-note"></div>
+          <button id="checkinBtn" type="button" onclick="handleReturningCheckIn()">
+            ເຂົ້າຮຽນ
+          </button>
+        </div>
+
+        <div id="resultStatus" class="result-status"></div>
+        <a href="#" class="not-you" onclick="clearProfile(); return false;">ບໍ່ແມ່ນທ່ານ?</a>
+      </div>
 
       <div id="formSection">
         <label for="studentId">ລະຫັດນັກສຶກສາ (Student ID):</label>
@@ -30,42 +39,28 @@
         <label for="fullNameEng">ຊື່ ແລະ ນາມສະກຸນ (English):</label>
         <input type="text" id="fullNameEng" maxlength="80" autocomplete="off" placeholder="Enter Full Name in English" />
 
-        <div class="row-2">
-          <div>
-            <label for="gender">ເພດ (Gender):</label>
-            <select id="gender">
-              <option value="">-- ເລືອກເພດ --</option>
-              <option value="ຊາຍ (Male)">ຊາຍ (Male)</option>
-              <option value="ຍິງ (Female)">ຍິງ (Female)</option>
-            </select>
+        <label for="gender">ເພດ (Gender):</label>
+        <select id="gender">
+          <option value="">-- ເລືອກເພດ --</option>
+          <option value="ຊາຍ (Male)">ຊາຍ (Male)</option>
+          <option value="ຍິງ (Female)">ຍິງ (Female)</option>
+        </select>
 
-          </div>
-        </div>
+        <label for="yearStudy">ປີຮຽນ (Year Study):</label>
+        <select id="yearStudy">
+          <option value="">-- ເລືອກປີ --</option>
+        </select>
 
-        <div class="row-2">
-          <div>
-            <label for="yearStudy">ປີຮຽນ (Year Study):</label>
-          <select id="yearStudy">
-            <option value="">-- ເລືອກປີ --</option>
-          </select>
+        <label for="sessionStudy">ເວລາຮຽນ (Class time):</label>
+        <select id="sessionStudy"></select>
+        <div id="sessionNote" class="session-note"></div>
 
-          <label for="roomNumber">ຫ້ອງຮຽນ (Room):</label>
-          <select id="roomNumber">
-            <option value="">-- ເລືອກຫ້ອງ --</option>
-          </select>
-        </div>
-      </div>
-        <button id="submitBtn" onclick="handleManualSubmit()">
+        <button id="submitBtn" type="button" onclick="handleManualSubmit()">
           ລົງທະບຽນ ແລະ ບັນທຶກການເຂົ້າຮຽນ
         </button>
       </div>
 
-      <button id="retryBtn" onclick="autoCheckIn()" style="display: none; margin-top: 10px;">
-        ລອງບັນທຶກການເຂົ້າຮຽນອີກຄັ້ງ
-      </button>
-
       <div id="status" aria-live="polite"></div>
-      
     </div>
   </body>
 </html>

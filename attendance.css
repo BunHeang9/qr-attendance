@@ -136,3 +136,38 @@
   display: block; margin-top: 18px; font-size: 13px;
   color: #6c757d; text-decoration: underline; cursor: pointer;
 }
+select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.result-title { font-size: 20px; font-weight: bold; color: #198754; margin-bottom: 12px; }
+.result-name { font-size: 22px; font-weight: bold; color: #0d6efd; }
+.result-class { font-size: 16px; color: #444; margin: 4px 0 14px; }
+
+.result-status {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: bold;
+  background: #eee;
+  color: #333;
+}
+.result-status:empty { display: none; }
+.result-status.ontime { background: #d1e7dd; color: #0f5132; }
+.result-status.early { background: #cfe2ff; color: #084298; }
+.result-status.late { background: #f8d7da; color: #842029; }
+
+.not-you {
+  display: block;
+  margin-top: 18px;
+  font-size: 13px;
+  color: #6c757d;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.session-note { font-size: 13px; color: #b45309; margin: 6px 0; }
+.session-note:empty { display: none; }
+.return-picker { margin: 14px 0; text-align: left; }
